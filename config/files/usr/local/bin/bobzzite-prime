@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Bobzzite OS - Dynamic Multi-GPU & PRIME Render Offload Engine
+# Bobzzite OS - Multi-GPU & Dynamic PRIME Render Offload Engine
 # ==============================================================================
-# Probes integrated (iGPU) and discrete (dGPU) adapters and configures
-# dynamic PRIME render delegation for games and Godot 4 sessions.
+# Probes integrated/discrete GPU topology and configures dynamic PRIME
+# render offloading for NVIDIA (GLX/EGL vendor dispatch) and AMD (DRI_PRIME).
 #
 # Usage:
-#   bobzzite-prime status
-#   bobzzite-prime env
-#   bobzzite-prime offload <command> [args...]
-#   bobzzite-prime json
+#   bobzzite-prime [status|probe|env|offload <cmd>|json]
 # ==============================================================================
 
 set -euo pipefail
@@ -24,162 +21,115 @@ CYAN='\033[0;36m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-detect_gpus() {
-    GPU_LIST=""
+echo -e "${BOLD}${BLUE}=== Bobzzite OS Multi-GPU & PRIME Offload ===${NC}"
+
+list_drm_cards() {
+    for card in /dev/dri/card* /dev/dri/renderD*; do
+        if [ -e "$card" ]; then
+            echo "$card"
+        fi
+    done
+}
+
+detect_vendor() {
+    local pci_info=""
     if command -v lspci >/dev/null 2>&1; then
-        GPU_LIST=$(lspci -nn 2>/dev/null | grep -iE 'vga|3d controller|display controller' || true)
+        pci_info=$(lspci -nn 2>/dev/null | grep -iE 'vga|3d|display' || true)
     fi
-    if [ -z "$GPU_LIST" ]; then
-        for node in /dev/dri/card* /dev/dri/renderD*; do
-            if [ -e "$node" ]; then
-                GPU_LIST="${GPU_LIST}${GPU_LIST:+$'\n'}${node}"
-            fi
+    echo "$pci_info"
+}
+
+probe_topology() {
+    echo -e "\n${YELLOW}>>> GPU Topology:${NC}"
+    local pci
+    pci=$(detect_vendor)
+    if [ -n "$pci" ]; then
+        echo "$pci" | while IFS= read -r line; do
+            echo -e "  • ${CYAN}${line}${NC}"
         done
-    fi
-    if [ -z "$GPU_LIST" ]; then
-        GPU_LIST="No discrete GPU topology detected (single-GPU or containerized render node)"
-    fi
-}
-
-has_nvidia() {
-    echo "$GPU_LIST" | grep -qi nvidia
-}
-
-card_count() {
-    local n=0
-    for node in /dev/dri/card*; do
-        if [ -e "$node" ]; then
-            n=$((n + 1))
-        fi
-    done
-    echo "$n"
-}
-
-offload_protocol() {
-    if detect_cached_has_nvidia; then
-        echo "nvidia-prime"
-    elif [ "$(card_count)" -ge 2 ]; then
-        echo "dri-prime"
     else
-        echo "direct"
+        echo -e "  • PCI probe: ${YELLOW}lspci unavailable or no VGA nodes found${NC}"
+    fi
+    echo -e "\n${YELLOW}>>> DRM Nodes:${NC}"
+    local nodes
+    nodes=$(list_drm_cards || true)
+    if [ -n "$nodes" ]; then
+        echo "$nodes" | while IFS= read -r node; do
+            echo -e "  • ${CYAN}${node}${NC}"
+        done
+    else
+        echo -e "  • DRM nodes: ${YELLOW}none visible in this namespace${NC}"
+    fi
+    if echo "$pci" | grep -qi 'nvidia'; then
+        echo -e "  • Discrete adapter: ${BOLD}NVIDIA GeForce (PRIME render offload)${NC}"
+    elif echo "$pci" | grep -qiE 'amd|radeon'; then
+        echo -e "  • Discrete/secondary: ${BOLD}AMD Radeon (DRI_PRIME)${NC}"
+    else
+        echo -e "  • Discrete adapter: ${YELLOW}not detected here${NC}"
     fi
 }
 
-CACHED_NVIDIA=""
-detect_cached_has_nvidia() {
-    if [ -z "$CACHED_NVIDIA" ]; then
-        if has_nvidia; then
-            CACHED_NVIDIA="yes"
-        else
-            CACHED_NVIDIA="no"
-        fi
+print_env() {
+    echo -e "\n${YELLOW}>>> Offload Environment:${NC}"
+    echo -e "  • NVIDIA: ${CYAN}__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only${NC}"
+    echo -e "  • AMD/APU hybrid: ${CYAN}DRI_PRIME=1${NC}"
+    echo ""
+    echo "export __NV_PRIME_RENDER_OFFLOAD=1"
+    echo "export __GLX_VENDOR_LIBRARY_NAME=nvidia"
+    echo "export __VK_LAYER_NV_optimus=NVIDIA_only"
+    echo "export DRI_PRIME=1"
+}
+
+print_json() {
+    local pci_count=0
+    local has_nvidia=false
+    local has_amd=false
+    local pci
+    pci=$(detect_vendor)
+    if [ -n "$pci" ]; then
+        pci_count=$(echo "$pci" | wc -l | tr -d ' ')
+        if echo "$pci" | grep -qi 'nvidia'; then has_nvidia=true; fi
+        if echo "$pci" | grep -qiE 'amd|radeon'; then has_amd=true; fi
     fi
-    [ "$CACHED_NVIDIA" = "yes" ]
-}
-
-cmd_status() {
-    detect_gpus
-    echo -e "${BOLD}${BLUE}=== Bobzzite OS Multi-GPU & PRIME Offload ===${NC}"
-    echo -e "\n${YELLOW}>>> Detected GPU Topology:${NC}"
-    echo "$GPU_LIST" | while IFS= read -r line; do
-        echo -e "  • ${CYAN}${line}${NC}"
-    done
-    echo -e "\n${YELLOW}>>> Active Offload Protocol:${NC}"
-    case "$(offload_protocol)" in
-        nvidia-prime)
-            echo -e "  • Protocol : ${GREEN}NVIDIA PRIME Render Offload${NC}"
-            echo -e "  • GLX      : ${CYAN}__GLX_VENDOR_LIBRARY_NAME=nvidia${NC}"
-            echo -e "  • Vulkan   : ${CYAN}__VK_LAYER_NV_optimus=NVIDIA_only${NC}"
-            ;;
-        dri-prime)
-            echo -e "  • Protocol : ${GREEN}Mesa DRI_PRIME Hybrid Offload${NC}"
-            echo -e "  • Routing  : ${CYAN}DRI_PRIME=1 (secondary render node)${NC}"
-            ;;
-        *)
-            echo -e "  • Protocol : ${GREEN}Direct Render (single GPU)${NC}"
-            ;;
-    esac
-}
-
-cmd_env() {
-    detect_gpus
-    case "$(offload_protocol)" in
-        nvidia-prime)
-            echo "export __NV_PRIME_RENDER_OFFLOAD=1"
-            echo "export __GLX_VENDOR_LIBRARY_NAME=nvidia"
-            echo "export __VK_LAYER_NV_optimus=NVIDIA_only"
-            ;;
-        dri-prime)
-            echo "export DRI_PRIME=1"
-            ;;
-        *)
-            echo "# Single-GPU direct render: no offload variables required."
-            ;;
-    esac
-}
-
-cmd_offload() {
-    shift
-    if [ "$#" -eq 0 ]; then
-        echo "Usage: $0 offload <command> [args...]" >&2
-        exit 1
+    local drm_count=0
+    if ls /dev/dri/card* >/dev/null 2>&1; then
+        drm_count=$(ls -1 /dev/dri/card* 2>/dev/null | wc -l | tr -d ' ')
     fi
-    detect_gpus
-    case "$(offload_protocol)" in
-        nvidia-prime)
-            env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"
-            ;;
-        dri-prime)
-            env DRI_PRIME=1 "$@"
-            ;;
-        *)
-            exec "$@"
-            ;;
-    esac
-}
-
-cmd_json() {
-    detect_gpus
-    local proto
-    proto="$(offload_protocol)"
-    local gpu_json
-    gpu_json=$(echo "$GPU_LIST" | sed 's/"/\\"/g' | awk '{printf "%s%s", (NR>1?", ":""), "\"" $0 "\""}')
-    echo "{"
-    echo '  "tool": "bobzzite-prime",'
-    echo '  "protocol": "'"$proto"'",'
-    echo '  "gpus": ['"$gpu_json"'],'
-    case "$proto" in
-        nvidia-prime)
-            echo '  "env": {"__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia", "__VK_LAYER_NV_optimus": "NVIDIA_only"}'
-            ;;
-        dri-prime)
-            echo '  "env": {"DRI_PRIME": "1"}'
-            ;;
-        *)
-            echo '  "env": {}'
-            ;;
-    esac
-    echo "}"
+    printf '{"tool":"bobzzite-prime","pci_nodes":%s,"drm_cards":%s,"nvidia_detected":%s,"amd_detected":%s}\n' \
+        "$pci_count" "$drm_count" "$has_nvidia" "$has_amd"
 }
 
 case "$ACTION" in
     status)
-        cmd_status
+        echo -e "Action: ${CYAN}Probing Multi-GPU Topology & Active Offload${NC}"
+        probe_topology
+        ;;
+    probe)
+        echo -e "Action: ${CYAN}Scanning GPU Bus & Discrete Adapters${NC}"
+        probe_topology
         ;;
     env)
-        cmd_env
+        echo -e "Action: ${CYAN}Printing Offload Shell Bindings${NC}"
+        print_env
         ;;
     offload)
-        cmd_offload "$@"
+        shift || true
+        if [ "$#" -eq 0 ]; then
+            echo "Usage: $0 offload <command> [args...]" >&2
+            exit 1
+        fi
+        echo -e "Action: ${CYAN}Launching on Discrete GPU: $*${NC}"
+        export __NV_PRIME_RENDER_OFFLOAD=1
+        export __GLX_VENDOR_LIBRARY_NAME=nvidia
+        export __VK_LAYER_NV_optimus=NVIDIA_only
+        export DRI_PRIME=1
+        exec "$@"
         ;;
     json)
-        cmd_json
-        ;;
-    help|-h|--help)
-        echo "Usage: $0 [status|env|offload <command> [args...]|json]"
+        print_json
         ;;
     *)
-        echo "Usage: $0 [status|env|offload <command> [args...]|json]" >&2
+        echo "Usage: $0 [status|probe|env|offload <cmd>|json]" >&2
         exit 1
         ;;
 esac
