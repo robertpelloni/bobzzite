@@ -82,4 +82,4 @@
 - [x] v9.1.0: End-to-end hardware matrix coverage audit & multi-flavor certification catalog (`docs/HARDWARE_COVERAGE_AUDIT.md`).
 - [x] v9.2.0: Hardware profile analysis & multi-arch rebase routing engine (`docs/HARDWARE_PROFILE_ANALYSIS.md`).
 - [x] v9.3.0: Hardware profile multi-format comparison & compliance reporting in `bobzzite-deploy` (`docs/HARDWARE_DEPLOY_COMPLIANCE.md`).
-- [ ] Implement Vulkan shader pipeline warm-up gatekeeper (`bobzzite-warmup`).
+- [ ] Decide `bobzzite-warmup` gatekeeper vs `bobzzite-shader-cache prewarm` duplicate ([verified] no warmup spec/script in `scripts/`/`config/`/`docs/`; [proposed] close as duplicate unless Robert rules otherwise).

@@ -8,5 +8,5 @@
 - [x] Bump release version to v9.3.0 across `VERSION.md`, `Containerfile`, `bobzzite-release`, and `hardware_profiles/`.
 
 ## Upcoming Enhancements
-- [ ] Implement Vulkan shader pipeline warm-up gatekeeper (`bobzzite-warmup`).
-- [ ] Implement automated battery charge cycle logging and wear rate historical tracking.
+- [ ] Decide `bobzzite-warmup` vs `bobzzite-shader-cache prewarm` ([verified] no warmup spec or script exists in `scripts/`/`config/`/`docs/`; [verified] shader `prewarm` + Control Center "Pre-warm Shader Cache" button already cover the workflow — [proposed] close as duplicate unless Robert rules otherwise).
+- [ ] Verify battery log/history on a Linux boot ([verified] `bobzzite-battery log/history` + CSV writer + daily systemd user service/timer are wired in-tree; [unverified] timer elapse + CSV write needs a Linux host).

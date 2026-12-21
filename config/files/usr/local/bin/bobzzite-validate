@@ -10,7 +10,7 @@ def check_containerfile_copies():
         print(f"FAIL: {containerfile} not found")
         return False
 
-    with open(containerfile, "r") as f:
+    with open(containerfile, "r", encoding="utf-8", errors="replace") as f:
         content = f.readlines()
 
     errors = 0
@@ -108,7 +108,7 @@ def check_scripts():
             errors += 1
             continue
 
-        with open(script, "r") as f:
+        with open(script, "r", encoding="utf-8", errors="replace") as f:
             first_line = f.readline().strip()
             if not first_line.startswith("#!"):
                 print(f"FAIL: Script missing shebang: {script}")
@@ -224,13 +224,31 @@ def check_required_docs():
 
     return errors == 0
 
+def check_deploy_compliance():
+    path = "scripts/bobzzite-deploy.sh"
+    errors = 0
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            content = f.read()
+    except FileNotFoundError:
+        print(f"FAIL: Missing deploy script: {path}")
+        return False
+    for token in ["profile-compliance", "bobzzite-coverage", "bobzzite-summary"]:
+        if token in content:
+            print(f"PASS: deploy exposes {token}")
+        else:
+            print(f"FAIL: deploy missing {token}")
+            errors += 1
+    return errors == 0
+
 def main():
     print("=== Running bobzzite Build Validation ===")
     cf_ok = check_containerfile_copies()
     scripts_ok = check_scripts()
     docs_ok = check_required_docs()
+    deploy_ok = check_deploy_compliance()
 
-    if cf_ok and scripts_ok and docs_ok:
+    if cf_ok and scripts_ok and docs_ok and deploy_ok:
         print("\n=== ALL BUILD VALIDATION CHECKS PASSED ===")
         sys.exit(0)
     else:

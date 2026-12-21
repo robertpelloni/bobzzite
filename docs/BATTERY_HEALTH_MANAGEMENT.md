@@ -19,7 +19,18 @@ bobzzite-battery health
 
 # Set charging threshold limit to 80% (or custom percentage)
 bobzzite-battery limit 80
+
+# Append a timestamped charge-cycle snapshot to the local history log
+bobzzite-battery log
+
+# Show recent snapshots plus oldest-to-newest health drift (optional count)
+bobzzite-battery history 10
 ```
+
+Snapshots accumulate in `${XDG_DATA_HOME:-$HOME/.local/share}/bobzzite/battery-history.csv`
+(header `timestamp_utc,capacity_pct,status,energy_full_uwh,energy_full_design_uwh,health_retained_pct`),
+so wear rate can be tracked over weeks of handheld use. Schedule `bobzzite-battery log`
+via the shipped daily systemd user timer `bobzzite-battery-log.timer` (enable with `systemctl --user enable --now bobzzite-battery-log.timer`; verify with `systemctl --user list-timers --all | grep battery`).
 
 ## Control Center Integration
 

@@ -144,11 +144,19 @@ case "${TARGET}" in
     profile-compare|compare)
         FLAVOR1="${2:-bobzzite}"
         FLAVOR2="${3:-bobzzite-deck}"
-        echo -e "${YELLOW}Comparing Hardware Profiles: ${BOLD}${FLAVOR1} ⇄ ${FLAVOR2}${NC}"
+        FORMAT="${4:-terminal}"
+        case "$FORMAT" in
+            terminal|markdown|json) ;;
+            *)
+                echo -e "${RED}Error: unsupported format '${FORMAT}'. Use terminal|markdown|json.${NC}"
+                exit 1
+                ;;
+        esac
+        echo -e "${YELLOW}Comparing Hardware Profiles: ${BOLD}${FLAVOR1} ⇄ ${FLAVOR2} [${FORMAT}]${NC}"
         if command -v bobzzite-diff >/dev/null 2>&1; then
-            bobzzite-diff "$FLAVOR1" "$FLAVOR2" terminal
+            bobzzite-diff "$FLAVOR1" "$FLAVOR2" "$FORMAT"
         elif [ -f scripts/bobzzite-diff.sh ]; then
-            ./scripts/bobzzite-diff.sh "$FLAVOR1" "$FLAVOR2" terminal
+            ./scripts/bobzzite-diff.sh "$FLAVOR1" "$FLAVOR2" "$FORMAT"
         else
             echo "bobzzite-diff tool not found."
             exit 1
@@ -182,6 +190,26 @@ case "${TARGET}" in
 
     profile-summary|summary)
         echo -e "${YELLOW}Generating Cross-Flavor Hardware Profile Compliance Summary:${NC}"
+        if command -v bobzzite-summary >/dev/null 2>&1; then
+            bobzzite-summary terminal
+        elif [ -f scripts/bobzzite-summary.sh ]; then
+            ./scripts/bobzzite-summary.sh terminal
+        else
+            echo "bobzzite-summary tool not found."
+            exit 1
+        fi
+        ;;
+
+    profile-compliance|compliance)
+        echo -e "${YELLOW}Running Complete Hardware Matrix Coverage Audit and Compliance Summary:${NC}"
+        if command -v bobzzite-coverage >/dev/null 2>&1; then
+            bobzzite-coverage
+        elif [ -f scripts/bobzzite-coverage.sh ]; then
+            ./scripts/bobzzite-coverage.sh
+        else
+            echo "bobzzite-coverage tool not found."
+            exit 1
+        fi
         if command -v bobzzite-summary >/dev/null 2>&1; then
             bobzzite-summary terminal
         elif [ -f scripts/bobzzite-summary.sh ]; then
@@ -235,7 +263,7 @@ case "${TARGET}" in
         ;;
 
     *)
-        echo "Usage: bobzzite-deploy [status|detect|profile-analyze|profile-inspect|profile-compare|profile-audit|profile-validate|profile-summary|bobzzite|bobzzite-deck|bobzzite-nvidia|bobzzite-arm64] [flavor|registry|oci-archive]"
+        echo "Usage: bobzzite-deploy [status|detect|profile-analyze|profile-inspect|profile-compare|profile-audit|profile-validate|profile-summary|profile-compliance|bobzzite|bobzzite-deck|bobzzite-nvidia|bobzzite-arm64] [flavor|registry|oci-archive]"
         exit 1
         ;;
 esac

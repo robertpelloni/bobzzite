@@ -6,7 +6,11 @@
 # battery health metrics, wear percentages, and configures charging thresholds.
 #
 # Usage:
-#   bobzzite-battery [status|health|limit] [threshold_pct]
+#   bobzzite-battery [status|health|limit|log|history] [threshold_pct|count]
+#
+#   log appends a timestamped charge-cycle snapshot to
+#   ${XDG_DATA_HOME:-$HOME/.local/share}/bobzzite/battery-history.csv;
+#   history prints recent snapshots plus the oldest-to-newest health drift.
 # ==============================================================================
 
 set -euo pipefail
@@ -73,8 +77,62 @@ case "$ACTION" in
         fi
         echo -e "${BOLD}${GREEN}✔ Battery charging threshold active: charging stops at ${LIMIT_PCT}%.${NC}"
         ;;
+    log)
+        echo -e "Action: ${CYAN}Logging Battery Charge Cycle Snapshot${NC}"
+        LOG_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/bobzzite"
+        LOG_FILE="${LOG_DIR}/battery-history.csv"
+        mkdir -p "$LOG_DIR"
+        if [ ! -f "$LOG_FILE" ]; then
+            echo "timestamp_utc,capacity_pct,status,energy_full_uwh,energy_full_design_uwh,health_retained_pct" > "$LOG_FILE"
+        fi
+        capacity="100"
+        status="AC"
+        full=""
+        design=""
+        pct="100.0"
+        if [ -n "$BAT_PATH" ]; then
+            capacity=$(cat "${BAT_PATH}/capacity" 2>/dev/null || echo 100)
+            status=$(cat "${BAT_PATH}/status" 2>/dev/null || echo "Unknown")
+            if [ -f "${BAT_PATH}/energy_full" ] && [ -f "${BAT_PATH}/energy_full_design" ]; then
+                full=$(cat "${BAT_PATH}/energy_full" 2>/dev/null || echo "")
+                design=$(cat "${BAT_PATH}/energy_full_design" 2>/dev/null || echo "")
+                if [ -n "$full" ] && [ -n "$design" ]; then
+                    case "$full/$design" in
+                        *[!0-9/]*|*/0) ;;
+                        *) pct=$(awk "BEGIN {print ($full / $design) * 100}") ;;
+                    esac
+                fi
+            fi
+        fi
+        stamp=$(date -u +%FT%TZ 2>/dev/null || date +%FT%TZ)
+        echo "${stamp},${capacity},${status},${full},${design},${pct}" >> "$LOG_FILE"
+        echo -e "${GREEN}Logged snapshot to ${LOG_FILE}.${NC}"
+        ;;
+    history)
+        echo -e "Action: ${CYAN}Showing Battery Wear History${NC}"
+        LOG_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/bobzzite/battery-history.csv"
+        COUNT="${2:-10}"
+        case "$COUNT" in
+            ''|*[!0-9]*)
+                echo "Usage: $0 history [count]"
+                exit 1
+                ;;
+        esac
+        if [ ! -f "$LOG_FILE" ]; then
+            echo -e "${YELLOW}No battery history logged yet. Run 'bobzzite-battery log' first.${NC}"
+            exit 0
+        fi
+        tail -n "$COUNT" "$LOG_FILE"
+        rows=$(($(wc -l < "$LOG_FILE") - 1))
+        if [ "$rows" -ge 2 ]; then
+            trend=$(awk -F, 'NR==2 {first=$6} END {print $6 - first}' "$LOG_FILE")
+            echo -e "Snapshots: ${CYAN}${rows}${NC} | Health drift (oldest to newest): ${BOLD}${trend} pp${NC}"
+        else
+            echo -e "${YELLOW}Only one snapshot so far; log more to track wear rate.${NC}"
+        fi
+        ;;
     *)
-        echo "Usage: $0 [status|health|limit] [threshold_pct]"
+        echo "Usage: $0 [status|health|limit|log|history] [threshold_pct|count]"
         exit 1
         ;;
 esac

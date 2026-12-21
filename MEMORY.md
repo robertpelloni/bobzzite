@@ -72,3 +72,7 @@
   - `bobzzite-deploy` provides `profile-compare` with multi-format output and `profile-compliance` unifying coverage auditing and summary matrices, documented in `docs/HARDWARE_DEPLOY_COMPLIANCE.md`.
 - **Validation**:
   - Build validation tool is located at `scripts/validate_build.py`.
+- **Battery Logging ([verified] implemented, [unverified] runtime proof pending)**:
+  - `bobzzite-battery log/history` appends timestamped snapshots to `battery-history.csv`; shipped daily systemd user units `bobzzite-battery-log.service` / `.timer` invoke the `log` verb. TODO stays open until a Linux boot verifies timer elapse + CSV write.
+- **Warmup Gap ([proposed] duplicate, decision pending)**:
+  - `bobzzite-warmup` has no spec anywhere outside TODO/ROADMAP checkboxes; `bobzzite-shader-cache prewarm` already implements shader pre-warming. Do not create a duplicate script until Robert rules spec-vs-duplicate.
