@@ -248,3 +248,10 @@ To resume work without friction:
 - [verified] Edge CDP `:9222/json/list` reachable; generic Muse homepage present, no bobzzite tab and no project side-chat thread proven — no navigation, no listeners, no posts; user tabs untouched. Muse.ai sweep not executed (external-send gate needs checks + unanimous 2-model pass, not obtained).
 - [blocked] Live WebDash start refused by auto-review (HOST 0.0.0.0 default); no server started, no live-route legs this pass. No deploys or sends made; billing/credential/irreversible steps stay with Robert.
 - [reported] Open items unchanged: warmup needs Robert ruling ([proposed] duplicate of shader-cache prewarm); battery timer-elapse + CSV proof needs a Linux boot. TODO/ROADMAP/VERSION need no delta.
+
+## 26. Loop Follow-Up — 2026-12-21 13:21 EST (/loop 29m pass, checks green, no code changes)
+- [verified] Tier-1 re-verified in both deploy mirrors: `profile-analyze/compare/summary/compliance` cases + usage line intact; `FORMAT="${4:-terminal}"` allowlist (`terminal|markdown|json`) + pass-through to `bobzzite-diff` intact; `bobzzite-diff` accepts `[terminal|markdown|json]`.
+- [verified] Control Center wiring intact with guarded fallbacks: Deploy Compliance Audit → `profile-compliance`, shader `prewarm`, Battery Health, WebRTC `generate-client`, `compat check`, coverage `audit` — all `run_async` targets resolve.
+- [verified] Docs sync: TODO v9.3.0 boxes checked; warmup + battery-Linux-proof boxes correctly open (no delta). ROADMAP/VERSION need no delta.
+- [verified] No Muse.ai sweep (no project thread proven; external-send gate not met) and no WebDash start (0.0.0.0 default refused); user tabs untouched. No deploys or sends; vault stays with Robert/Bitwarden.
+- [reported] Open blockers for Robert unchanged: warmup spec-vs-duplicate ruling; Linux boot for battery timer/CSV proof.
