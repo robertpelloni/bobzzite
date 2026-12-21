@@ -1,0 +1,8 @@
+[Unit]
+Description=Bobzzite battery charge-cycle snapshot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bobzzite-battery log
+Nice=19
+IOSchedulingClass=idle
