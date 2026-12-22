@@ -21,6 +21,29 @@ HOST = os.environ.get("BOBZZITE_WEBDASH_HOST", "0.0.0.0")
 
 PREV_NET = {"rx": 0, "tx": 0, "time": time.time()}
 
+def get_bobzzite_version():
+    """Canonical version resolved from VERSION.md at runtime (env override first)."""
+    override = os.environ.get("BOBZZITE_VERSION", "").strip()
+    if override:
+        return override
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    for path in (
+        os.path.join(os.path.dirname(script_dir), "VERSION.md"),
+        os.path.join(script_dir, "VERSION.md"),
+        "/usr/share/bobzzite/VERSION.md",
+        "/usr/share/bobzzite/VERSION",
+    ):
+        try:
+            if os.path.isfile(path):
+                with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                    for line in handle:
+                        token = line.strip()
+                        if token and not token.startswith("#"):
+                            return token.split()[0]
+        except Exception:
+            continue
+    return "9.3.0"  # Fallback when no VERSION file is shipped; keep in sync with VERSION.md.
+
 def get_net_bytes():
     rx_total = 0
     tx_total = 0
@@ -49,7 +72,7 @@ def get_system_stats():
         "hostname": socket.gethostname(),
         "cpu_count": os.cpu_count() or 1,
         "load_avg": list(os.getloadavg()) if hasattr(os, "getloadavg") else [0.0, 0.0, 0.0],
-        "version": "6.0.0",
+        "version": get_bobzzite_version(),
         "dmi_product": "Generic Linux Device",
         "thermal_celsius": 42.0,
         "rx_kbps": rx_rate,
@@ -159,7 +182,7 @@ HTML_PAGE = """<!DOCTYPE html>
         <div class="card">
             <div class="card-title">🖥️ System Overview</div>
             <div class="metric"><span class="metric-label">Device Hardware:</span><span class="metric-val" id="dmi">Loading...</span></div>
-            <div class="metric"><span class="metric-label">OS Version:</span><span class="metric-val" id="osver">Bobzzite v6.0.0</span></div>
+            <div class="metric"><span class="metric-label">OS Version:</span><span class="metric-val" id="osver">Loading...</span></div>
             <div class="metric"><span class="metric-label">Hostname:</span><span class="metric-val" id="hostname">Loading...</span></div>
             <div class="metric"><span class="metric-label">Thermal Sensor:</span><span class="metric-val" id="temp">Loading...</span></div>
         </div>
@@ -209,6 +232,7 @@ HTML_PAGE = """<!DOCTYPE html>
                 .then(r => r.json())
                 .then(data => {
                     document.getElementById('dmi').innerText = data.dmi_product || 'Generic Device';
+                    document.getElementById('osver').innerText = 'Bobzzite v' + (data.version || 'unknown');
                     document.getElementById('hostname').innerText = data.hostname || 'localhost';
                     document.getElementById('cpu').innerText = data.cpu_count || '1';
                     const load = data.load_avg ? data.load_avg[0] : 0;
