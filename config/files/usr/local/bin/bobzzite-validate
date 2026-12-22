@@ -2,6 +2,8 @@
 """Build validation tool for bobzzite repository."""
 
 import os
+import shutil
+import subprocess
 import sys
 
 def check_containerfile_copies():
@@ -112,6 +114,48 @@ def check_scripts():
             first_line = f.readline().strip()
             if not first_line.startswith("#!"):
                 print(f"FAIL: Script missing shebang: {script}")
+                errors += 1
+                continue
+
+        if script.endswith(".sh"):
+            bash = shutil.which("bash")
+            if bash is None:
+                print(f"SKIP: bash unavailable, syntax check skipped: {script}")
+            else:
+                # Normalize CRLF checkouts: the Linux image build consumes
+                # LF blobs, so parse what Linux will execute, not raw bytes.
+                with open(script, "r", encoding="utf-8", errors="replace", newline=None) as f:
+                    normalized = f.read().replace("\r\n", "\n").replace("\r", "\n")
+                try:
+                    # Bytes in/out: text-mode pipes would re-introduce
+                    # CRLF on Windows and mask real results vs EOL noise.
+                    proc = subprocess.run(
+                        [bash, "-n"],
+                        input=normalized.encode("utf-8"),
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        timeout=30,
+                    )
+                except Exception as exc:
+                    print(f"FAIL: bash -n runner error for {script}: {exc}")
+                    errors += 1
+                    continue
+                if proc.returncode != 0:
+                    try:
+                        out = (proc.stdout or b"").decode("utf-8", errors="replace")
+                    except Exception:
+                        out = ""
+                    detail = out.strip().splitlines()
+                    print(f"FAIL: bash syntax error in {script}: {detail[0] if detail else 'unknown'}")
+                    errors += 1
+                    continue
+        elif script.endswith(".py"):
+            with open(script, "r", encoding="utf-8", errors="replace") as f:
+                source = f.read()
+            try:
+                compile(source, script, "exec")
+            except SyntaxError as exc:
+                print(f"FAIL: python syntax error in {script}: {exc}")
                 errors += 1
                 continue
 

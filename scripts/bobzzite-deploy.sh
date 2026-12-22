@@ -87,9 +87,9 @@ analyze_hardware_profile() {
 
     echo -e "  • DMI Hardware Identification : ${CYAN}${dmi_product}${NC}"
     echo -e "  • Available CPU Compute Cores : ${CYAN}${cpu_cores}${NC}"
-    echo -e "  • Direct Rendering Manager    : $([ "$has_dri" -eq 1 ] && echo -e "${GREEN}Available (/dev/dri/renderD128)${NC}" || echo -e "${YELLOW}Not detected${NC})"
-    echo -e "  • Discrete NVIDIA Hardware    : $([ "$has_nvidia" -eq 1 ] && echo -e "${GREEN}Detected${NC}" || echo -e "${CYAN}None${NC})"
-    echo -e "  • Handheld Form Factor Quirks : $([ "$is_handheld" -eq 1 ] && echo -e "${GREEN}Detected (Handheld Daemon active)${NC}" || echo -e "${CYAN}Standard Desktop/Laptop${NC})"
+    echo -e "  • Direct Rendering Manager    : $([ "$has_dri" -eq 1 ] && echo -e "${GREEN}Available (/dev/dri/renderD128)${NC}" || echo -e "${YELLOW}Not detected${NC}")"
+    echo -e "  • Discrete NVIDIA Hardware    : $([ "$has_nvidia" -eq 1 ] && echo -e "${GREEN}Detected${NC}" || echo -e "${CYAN}None${NC}")"
+    echo -e "  • Handheld Form Factor Quirks : $([ "$is_handheld" -eq 1 ] && echo -e "${GREEN}Detected (Handheld Daemon active)${NC}" || echo -e "${CYAN}Standard Desktop/Laptop${NC}")"
 
     echo -e "\n${BOLD}Hardware Flavor Fit Score & Suitability:${NC}"
     if [ "$is_handheld" -eq 1 ]; then

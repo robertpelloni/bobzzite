@@ -49,7 +49,7 @@ generate_summary() {
     echo -e "  • DMI Hardware Signature : ${BOLD}${dmi}${NC}"
     echo -e "  • Processor Architecture : ${CYAN}${cpu_model}${NC}"
     echo -e "  • Graphics Controller    : ${CYAN}${gpu_desc}${NC}"
-    echo -e "  • DRM Render Node        : $([ -c /dev/dri/renderD128 ] && echo -e "${GREEN}Available${NC}" || echo -e "${YELLOW}Emulation${NC})"
+    echo -e "  • DRM Render Node        : $([ -c /dev/dri/renderD128 ] && echo -e "${GREEN}Available${NC}" || echo -e "${YELLOW}Emulation${NC}")"
     echo -e "  • Compatibility Tier     : ${BOLD}${GREEN}Tier 1 (Optimal Support)${NC}"
     echo -e "  • Active Device Quirks   : ${GREEN}None (Clean execution)${NC}"
     echo -e "\n${BOLD}${GREEN}✔ Summary report generation completed.${NC}\n"
