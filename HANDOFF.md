@@ -450,3 +450,11 @@ To resume work without friction:
 - [verified] Live crawl on ephemeral port: / 200 (6847B HTML), /api/stats 200 (version 9.3.0, thermal null), /api/diagnostics 200 Degraded pipewire/vulkan/ostree honest.
 - [verified] Earlier diagnostics timeout was transient port contention (many stray python procs listed); retry clean. Server stopped via /api/stop.
 
+
+## 54. Loop 2026-12-22 (Exhaustive route-manifest QA close-out)
+- [verified] Manifest: GET /, /index.html, /api/stats, /api/diagnostics, /api/stop else 404 (no sitemap.xml; OS-image repo, matches docs/REMOTE_WEB_DASHBOARD.md).
+- [verified] CDP audit-tab crawl: / 200 6860B, /index.html 200 6860B, /api/stats 200, /api/diagnostics 200, /nope-404 404; tab created/visible/closed, user tabs untouched.
+- [reported] WS Runtime/Log/Network listeners not attached (no WS client in shell); coverage is HTTP status + prior live body/version checks.
+- [blocked] Muse.ai internal-browser sweep not dispatched: only shared Chat-Bobbi thread exists, injecting a QA prompt would pollute user chat; needs Robert OK or a bobzzite thread.
+- [verified-static] Control-Center v9.3.0 label via get_bobzzite_version() live probe; no GUI screenshot (avoids focus steal).
+
