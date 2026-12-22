@@ -445,3 +445,8 @@ To resume work without friction:
 - [verified] Control-Center canonical version fix committed after green (tracked files only, fleet noise excluded).
 - Open: warmup decision (Robert); battery timer/CSV needs Linux boot.
 
+
+## 53. Loop 2026-12-22 (WebDash live E2E close-out)
+- [verified] Live crawl on ephemeral port: / 200 (6847B HTML), /api/stats 200 (version 9.3.0, thermal null), /api/diagnostics 200 Degraded pipewire/vulkan/ostree honest.
+- [verified] Earlier diagnostics timeout was transient port contention (many stray python procs listed); retry clean. Server stopped via /api/stop.
+
