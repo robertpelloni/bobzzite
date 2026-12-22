@@ -285,14 +285,38 @@ def check_deploy_compliance():
             errors += 1
     return errors == 0
 
+def check_webdash_live_probes():
+    paths = ["scripts/bobzzite-webdash.py", "config/files/usr/local/bin/bobzzite-webdash"]
+    errors = 0
+    for path in paths:
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except FileNotFoundError:
+            print(f"FAIL: Missing webdash copy: {path}")
+            errors += 1
+            continue
+        for token in ["get_bobzzite_version", "probe_pipewire", "probe_vulkan", "probe_ostree", "probe_thermal_celsius", "get_diagnostics"]:
+            if token in content:
+                print(f"PASS: webdash exposes {token}: {path}")
+            else:
+                print(f"FAIL: webdash missing {token}: {path}")
+                errors += 1
+        for banned in ['"thermal_celsius": 42.0', '"pipewire": "Active (128/256 frames)"', "6.0.0"]:
+            if banned in content:
+                print(f"FAIL: webdash still carries placeholder {banned}: {path}")
+                errors += 1
+    return errors == 0
+
 def main():
     print("=== Running bobzzite Build Validation ===")
     cf_ok = check_containerfile_copies()
     scripts_ok = check_scripts()
     docs_ok = check_required_docs()
     deploy_ok = check_deploy_compliance()
+    webdash_ok = check_webdash_live_probes()
 
-    if cf_ok and scripts_ok and docs_ok and deploy_ok:
+    if cf_ok and scripts_ok and docs_ok and deploy_ok and webdash_ok:
         print("\n=== ALL BUILD VALIDATION CHECKS PASSED ===")
         sys.exit(0)
     else:

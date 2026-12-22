@@ -11,6 +11,39 @@ import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext
 
+
+def get_bobzzite_version():
+    """Canonical version resolved from VERSION.md at runtime (env override first)."""
+    override = os.environ.get("BOBZZITE_VERSION", "").strip()
+    if override:
+        return override
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    for path in (
+        os.path.join(os.path.dirname(script_dir), "VERSION.md"),
+        os.path.join(script_dir, "VERSION.md"),
+        "/usr/share/bobzzite/VERSION.md",
+        "/usr/share/bobzzite/VERSION",
+    ):
+        try:
+            if os.path.isfile(path):
+                with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                    for line in handle:
+                        token = line.strip()
+                        if token and not token.startswith("#"):
+                            return token.split()[0]
+        except Exception:
+            continue
+    if os.path.exists("/etc/bobzzite-release"):
+        try:
+            with open("/etc/bobzzite-release", encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if line.startswith("VERSION="):
+                        return line.strip().split("=")[1].strip('"\'')
+        except Exception:
+            pass
+    return "9.3.0"  # Fallback keep in sync with VERSION.md.
+
+
 class ToolTip:
     """Creates a tooltip marker for a given widget."""
     def __init__(self, widget, text):
@@ -448,15 +481,7 @@ class BobzziteControlCenter:
         self.status_label = tk.Label(status_bar, text="Status: Ready", bg="#111827", fg="#10b981", font=("Segoe UI", 9))
         self.status_label.pack(side=tk.LEFT)
 
-        ver_str = "1.0.0"
-        if os.path.exists("/etc/bobzzite-release"):
-            try:
-                with open("/etc/bobzzite-release") as f:
-                    for line in f:
-                        if line.startswith("VERSION="):
-                            ver_str = line.strip().split("=")[1].strip('"\'')
-            except Exception:
-                pass
+        ver_str = get_bobzzite_version()
         version_label = tk.Label(status_bar, text=f"bobzzite v{ver_str}", bg="#111827", fg="#64748b", font=("Segoe UI", 9))
         version_label.pack(side=tk.RIGHT)
 
